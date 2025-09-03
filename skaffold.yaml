@@ -1,13 +1,26 @@
-apiVersion: skaffold/v2beta26
+apiVersion: skaffold/v4beta13
 kind: Config
 metadata:
-  name: backend
+  name: mt-platform
 build:
+  local:
+    push: false
   artifacts:
-  - image: backend
-    jib: {}
+    - image: docker.io/marcohernandezhp/mt-platform-backend
+      jib: {}
+  tagPolicy:
+    # Etiqueta las imágenes con el commit actual
+    gitCommit: {}
 deploy:
   kubectl:
-    manifests:
-      - k8s/deployment.yaml
-      - k8s/service.yaml
+    defaultNamespace: dev
+manifests:
+  rawYaml:
+    - k8s/deployment.yaml
+    - k8s/service.yaml
+    - k8s/ingress.yaml
+portForward:
+  - resourceType: service
+    resourceName: mt-platform-backend
+    port: 8080
+    localPort: 8080

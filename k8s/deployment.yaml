@@ -1,21 +1,47 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: backend-deployment
-  labels:
-    app: backend
+  name: mt-platform-backend
+  namespace: dev
 spec:
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels:
-      app: backend
+      app: mt-platform-backend
   template:
     metadata:
       labels:
-        app: backend
+        app: mt-platform-backend
     spec:
       containers:
-      - name: backend
-        image: backend:latest
-        ports:
-        - containerPort: 8080
+        - name: mt-platform-backend
+          image: docker.io/marcohernandezhp/mt-platform-backend:0.0.1-SNAPSHOT
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080 # App
+            - name: actuator
+              containerPort: 8081 # Actuator
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8081
+            initialDelaySeconds: 10
+            timeoutSeconds: 2
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8081
+            initialDelaySeconds: 5
+            timeoutSeconds: 2
+            periodSeconds: 10
+            failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8081
+            periodSeconds: 5
+            failureThreshold: 12
+            timeoutSeconds: 2
