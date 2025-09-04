@@ -12,13 +12,13 @@ build:
     # Etiqueta las imágenes con el commit actual
     gitCommit: {}
 deploy:
+  statusCheck: true
   kubectl:
     defaultNamespace: dev
 manifests:
   rawYaml:
     - k8s/deployment.yaml
     - k8s/service.yaml
-    - k8s/ingress.yaml
 portForward:
   - resourceType: service
     resourceName: mt-platform-backend

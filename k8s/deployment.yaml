@@ -4,7 +4,13 @@ metadata:
   name: mt-platform-backend
   namespace: dev
 spec:
-  replicas: 3
+  replicas: 4
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0.    # mantener 3 siempre disponibles
+      maxSurge: 2           # más colchón durante el rollout (pasa de 3 a 5 temporales)
+  minReadySeconds: 10        # evita avanzar si un pod apenas se puso Ready y vuelve a caer
   selector:
     matchLabels:
       app: mt-platform-backend
@@ -13,6 +19,7 @@ spec:
       labels:
         app: mt-platform-backend
     spec:
+      terminationGracePeriodSeconds: 40 # dale tiempo real a la app para cerrar
       containers:
         - name: mt-platform-backend
           image: docker.io/marcohernandezhp/mt-platform-backend:0.0.1-SNAPSHOT
@@ -20,28 +27,30 @@ spec:
           ports:
             - name: http
               containerPort: 8080 # App
-            - name: actuator
-              containerPort: 8081 # Actuator
           livenessProbe:
             httpGet:
               path: /actuator/health/liveness
-              port: 8081
+              port: 8080
             initialDelaySeconds: 10
-            timeoutSeconds: 2
             periodSeconds: 10
+            timeoutSeconds: 5
             failureThreshold: 3
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
-              port: 8081
-            initialDelaySeconds: 5
-            timeoutSeconds: 2
-            periodSeconds: 10
-            failureThreshold: 3
-          startupProbe:
-            httpGet:
-              path: /actuator/health/liveness
-              port: 8081
+              port: 8080
+            initialDelaySeconds: 5       # baja si tu app arranca rápido; sube si no
             periodSeconds: 5
-            failureThreshold: 12
-            timeoutSeconds: 2
+            timeoutSeconds: 3
+            failureThreshold: 2          # evita “flapping” por micro picos
+          lifecycle:
+            preStop:
+              exec:
+                # Marca NotReady y espera a que salga del Service antes de SIGTERM
+                command:
+                  - /bin/sh
+                  - -c
+                  - |
+                    wget -qO- http://127.0.0.1:8080/actuator/health/readiness || true
+                    sleep 10
+            
