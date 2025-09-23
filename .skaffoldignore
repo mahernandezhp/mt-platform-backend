@@ -1,0 +1,28 @@
+# Ignora archivos y carpetas comunes en proyectos Java
+
+# Archivos de configuración de IDE
+*.iml
+.idea/
+.vscode/
+
+# Archivos de compilación
+target/
+build/
+out/
+*.class
+
+# Dependencias descargadas
+*.jar
+*.war
+*.ear
+
+# Archivos temporales y de sistema
+*.log
+*.tmp
+.DS_Store
+
+# Otros archivos que no afectan el build
+.git/
+.gitignore
+README.md
+LICENSE
